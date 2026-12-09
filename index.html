@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><head><title>TrustVault</title><style>body{font-family:sans-serif;max-width:800px;margin:auto;padding:20px}input,button,select{padding:8px;margin:4px}div{border:1px solid #ddd;padding:10px;margin:10px 0}</style></head><body>
+<h1>TrustVault - Secure Document Sharing</h1>
+<div><h3>Login</h3><input id="email" placeholder="email" value="admin@test.com"><input id="pass" type="password" placeholder="password" value="123456"><button onclick="login()">Login</button><button onclick="logout()">Logout</button><p id="me"></p></div>
+<div><h3>Upload</h3><input id="title" placeholder="Title"><input id="content" placeholder="Content"><button onclick="upload()">Upload</button></div>
+<div><h3>Documents</h3><button onclick="load()">Refresh</button><div id="docs"></div></div>
+<div><h3>Audit (Admin only)</h3><button onclick="audit()">View Audit</button><pre id="audit"></pre></div>
+<script>
+async function api(u,o){let r=await fetch(u,{method:o?.method||'GET',headers:{'Content-Type':'application/json'},body:o?.body?JSON.stringify(o.body):undefined});return r.json();}
+async function login(){let e=document.getElementById('email').value,p=document.getElementById('pass').value;let u=await api('/api/login',{method:'POST',body:{email:e,password:p}});document.getElementById('me').innerText=JSON.stringify(u);load();}
+async function logout(){await api('/api/logout',{method:'POST'});document.getElementById('me').innerText='Logged out';}
+async function upload(){let t=document.getElementById('title').value,c=document.getElementById('content').value;await api('/api/upload',{method:'POST',body:{title:t,content:c}});load();}
+async function load(){let d=await api('/api/documents');document.getElementById('docs').innerHTML=d.map(x=>`<p><b>${x.id} ${x.title}</b> Owner:${x.owner_id} - ${x.content||''}<br><button onclick="viewDoc(${x.id})">View</button><button onclick="downDoc(${x.id})">Download</button><input id="sh-${x.id}" placeholder="share to email"><select id="pm-${x.id}"><option>view</option><option>download</option></select><button onclick="share(${x.id})">Share</button><button onclick="revoke(${x.id})">Revoke</button><button onclick="del(${x.id})">Delete</button></p>`).join('');}
+async function viewDoc(id){alert(JSON.stringify(await api('/api/view/'+id)));}
+async function downDoc(id){alert(JSON.stringify(await api('/api/download/'+id)));}
+async function share(id){let e=document.getElementById('sh-'+id).value,p=document.getElementById('pm-'+id).value;alert(JSON.stringify(await api('/api/share',{method:'POST',body:{doc_id:id,email:e,permission:p}})));load();}
+async function revoke(id){let e=document.getElementById('sh-'+id).value;alert(JSON.stringify(await api('/api/revoke',{method:'POST',body:{doc_id:id,email:e}})));load();}
+async function del(id){alert(JSON.stringify(await api('/api/delete',{method:'POST',body:{doc_id:id}})));load();}
+async function audit(){document.getElementById('audit').innerText=JSON.stringify(await api('/api/audit'),null,2);}
+</script></body></html>
